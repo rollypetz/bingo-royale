@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bingo Royale — Multiplayer</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -14,11 +15,8 @@
     --text: #f8fafc;
     --muted: #94a3b8;
     --gold: #f59e0b;
-    --gold-dark: #d97706;
     --emerald: #10b981;
     --rose: #f43f5e;
-    --indigo: #6366f1;
-    --blue: #3b82f6;
   }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -35,15 +33,9 @@
 
   /* Header */
   header {
-    width: 100%;
-    max-width: 1120px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding-bottom: 14px;
-    margin-bottom: 20px;
+    width: 100%; max-width: 1120px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; padding-bottom: 14px; margin-bottom: 20px;
     border-bottom: 1px solid var(--border);
   }
   .brand { display: flex; align-items: center; gap: 10px; }
@@ -88,9 +80,9 @@
   input:focus { border-color: var(--gold); }
   label { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 6px; }
 
-  /* Cards & Panels */
+  /* Panels & Login */
   .panel {
-    background: rgba(30, 41, 59, 0.85);
+    background: rgba(30, 41, 59, 0.88);
     border: 1px solid var(--border);
     border-radius: 18px;
     padding: 22px;
@@ -99,7 +91,7 @@
   .login-box { max-width: 460px; width: 100%; margin: 24px auto; }
   .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
   .role-card {
-    background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border);
     border-radius: 14px; padding: 20px 14px; text-align: center;
     cursor: pointer; transition: all 0.15s ease;
   }
@@ -122,10 +114,10 @@
     background: rgba(245,158,11,0.12); border: 1px dashed rgba(245,158,11,0.5);
     border-radius: 12px; padding: 12px 14px; margin-bottom: 16px;
   }
-  .room-code-text { font-family: monospace; font-size: 22px; font-weight: 900; letter-spacing: 0.14em; color: #fbbf24; }
+  .room-code-text { font-family: monospace; font-size: 24px; font-weight: 900; letter-spacing: 0.16em; color: #fbbf24; }
 
   /* 3D Bingo Ball */
-  .ball-stage { display: flex; flex-direction: column; align-items: center; padding: 14px 0; }
+  .ball-stage { display: flex; flex-direction: column; align-items: center; padding: 12px 0; }
   .bingo-ball {
     width: 116px; height: 116px; border-radius: 50%;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -135,7 +127,7 @@
     border: 5px solid var(--gold);
     transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .bingo-ball.pop { transform: scale(1.08); }
+  .bingo-ball.pop { transform: scale(1.09); }
   .ball-letter { font-size: 18px; font-weight: 900; letter-spacing: 0.08em; line-height: 1; }
   .ball-number { font-size: 40px; font-weight: 900; line-height: 1.05; }
   .ball-B { border-color: #3b82f6; } .ball-B .ball-letter { color: #2563eb; }
@@ -247,11 +239,11 @@
     <div class="logo-badge">B</div>
     <div>
       <h1>BINGO ROYALE</h1>
-      <p id="subTitle">Multiplayer Edition</p>
+      <p>Live Multiplayer Edition</p>
     </div>
   </div>
   <div class="header-actions">
-    <span id="connStatus" class="pill pill-green hidden">● Live Sync</span>
+    <span id="connStatus" class="pill pill-green hidden">● Connected</span>
     <span id="roleBadge" class="pill pill-gold hidden"></span>
     <button id="btnLeave" class="btn-rose hidden" onclick="leaveGame()">Leave</button>
   </div>
@@ -264,21 +256,21 @@
     Choose whether you are hosting the game or joining as a player.
   </p>
 
-  <!-- Role Choice Buttons -->
+  <!-- Step A: Role Selection -->
   <div id="roleChoiceStep" class="role-grid">
     <div class="role-card" onclick="showHostLogin()">
       <div class="role-icon">🎙️</div>
       <div class="role-title">Login as Host</div>
-      <div class="role-desc">Control the Bingo machine & master board (Password required)</div>
+      <div class="role-desc">Master caller & 1–75 board (Password required)</div>
     </div>
     <div class="role-card" onclick="showPlayerLogin()">
       <div class="role-icon">🎟️</div>
       <div class="role-title">Login as Player</div>
-      <div class="role-desc">Enter Room Code & Name to get your random Bingo card</div>
+      <div class="role-desc">Enter Room Code & Name for your random Bingo card</div>
     </div>
   </div>
 
-  <!-- Host Password Form -->
+  <!-- Step B: Host Login (Password: BINGO) -->
   <div id="hostLoginStep" class="hidden" style="margin-top: 18px;">
     <div style="margin-bottom: 14px;">
       <label for="hostPasswordInput">Host Password</label>
@@ -290,11 +282,11 @@
     </div>
   </div>
 
-  <!-- Player Join Form -->
+  <!-- Step C: Player Join (Room Code + Name) -->
   <div id="playerLoginStep" class="hidden" style="margin-top: 18px;">
     <div style="margin-bottom: 12px;">
       <label for="roomCodeInput">Room Code</label>
-      <input type="text" id="roomCodeInput" placeholder="e.g. 482910" maxlength="12" style="text-transform: uppercase; font-family: monospace; font-weight: 800;">
+      <input type="text" id="roomCodeInput" placeholder="e.g. 48291" maxlength="8" style="text-transform: uppercase; font-family: monospace; font-weight: 800;">
     </div>
     <div style="margin-bottom: 14px;">
       <label for="playerNameInput">Your Name</label>
@@ -309,16 +301,16 @@
   <div id="loginError" class="error-msg hidden"></div>
 </div>
 
-<!-- 2. HOST / MASTER DASHBOARD -->
+<!-- 2. HOST / MASTER CONSOLE -->
 <div id="viewHost" class="container hidden">
   <div class="host-grid">
-    <!-- Left Column: Caller Machine & Players -->
+    <!-- Left Column -->
     <div style="display: flex; flex-direction: column; gap: 16px;">
       <div class="panel">
         <div class="room-banner">
           <div>
             <div style="font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase;">Room Code</div>
-            <div id="hostRoomCode" class="room-code-text">------</div>
+            <div id="hostRoomCode" class="room-code-text">-----</div>
           </div>
           <button class="btn-gold" style="padding: 8px 12px; font-size: 12px;" onclick="copyRoomCode()">Copy Code</button>
         </div>
@@ -371,620 +363,4 @@
 
 <!-- 3. PLAYER CARD VIEW -->
 <div id="viewPlayer" class="player-wrap hidden">
-  <div class="latest-bar">
-    <div>
-      <div style="font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase;">Latest Number Drawn</div>
-      <div id="playerLatestCall" style="font-size: 24px; font-weight: 900; color: #fbbf24;">Waiting for Host...</div>
-    </div>
-    <div style="text-align: right;">
-      <div style="font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase;">Total Called</div>
-      <div id="playerCalledCount" style="font-size: 20px; font-weight: 800;">0 / 75</div>
-    </div>
-  </div>
-
-  <div class="panel" style="padding: 16px;">
-    <div class="card-headers">
-      <div class="card-col-head bg-B">B</div>
-      <div class="card-col-head bg-I">I</div>
-      <div class="card-col-head bg-N">N</div>
-      <div class="card-col-head bg-G">G</div>
-      <div class="card-col-head bg-O">O</div>
-    </div>
-    <div id="playerBingoGrid" class="bingo-grid"></div>
-  </div>
-
-  <div id="playerWinBanner" class="panel hidden" style="margin-top: 14px; text-align: center; border-color: #10b981; background: rgba(16,185,129,0.18);">
-    <div style="font-size: 24px; font-weight: 900; color: #6ee7b7;">🎉 BINGO! YOU WON! 🎉</div>
-    <div style="font-size: 13px; color: #d1fae5; margin-top: 4px;">The Host has been notified of your win!</div>
-  </div>
-</div>
-
-<div id="toast" class="toast hidden"></div>
-
-<script>
-  // --- SAFE STORAGE & SOUND ---
-  const memStore = {};
-  function safeGet(k) {
-    try { return window.localStorage.getItem(k); } catch (e) { return memStore[k] || null; }
-  }
-  function safeSet(k, v) {
-    try { window.localStorage.setItem(k, v); } catch (e) { memStore[k] = v; }
-  }
-  function safeDel(k) {
-    try { window.localStorage.removeItem(k); } catch (e) { delete memStore[k]; }
-  }
-
-  function playTone(freq, duration) {
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.12, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + duration);
-    } catch (e) {}
-  }
-
-  function showToast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.remove('hidden');
-    clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.add('hidden'), 2600);
-  }
-
-  // --- STATE ---
-  const HOST_PASSWORD = 'BINGO';
-  const RELAY_BASE = 'https://jsonblob.com/api/jsonBlob';
-  let role = null; // 'host' | 'player'
-  let roomId = null;
-  let roomState = null;
-  let syncTimer = null;
-  let autoCallTimer = null;
-
-  // Player-specific state
-  let playerId = 'p_' + Math.random().toString(36).slice(2, 9);
-  let playerName = '';
-  let playerCard = []; // 5x5 array
-  let daubed = [];     // 5x5 boolean
-  let hasBingo = false;
-  let currentRoundId = 1;
-
-  function getLetter(num) {
-    if (num <= 15) return 'B';
-    if (num <= 30) return 'I';
-    if (num <= 45) return 'N';
-    if (num <= 60) return 'G';
-    return 'O';
-  }
-
-  // --- LOGIN NAVIGATION ---
-  function showHostLogin() {
-    document.getElementById('roleChoiceStep').classList.add('hidden');
-    document.getElementById('hostLoginStep').classList.remove('hidden');
-    document.getElementById('loginError').classList.add('hidden');
-    document.getElementById('hostPasswordInput').focus();
-  }
-
-  function showPlayerLogin() {
-    document.getElementById('roleChoiceStep').classList.add('hidden');
-    document.getElementById('playerLoginStep').classList.remove('hidden');
-    document.getElementById('loginError').classList.add('hidden');
-    document.getElementById('roomCodeInput').focus();
-  }
-
-  function backToRoleChoice() {
-    document.getElementById('hostLoginStep').classList.add('hidden');
-    document.getElementById('playerLoginStep').classList.add('hidden');
-    document.getElementById('roleChoiceStep').classList.remove('hidden');
-    document.getElementById('loginError').classList.add('hidden');
-  }
-
-  function setLoginError(msg) {
-    const err = document.getElementById('loginError');
-    err.textContent = msg;
-    err.classList.remove('hidden');
-  }
-
-  // --- CLOUD / LOCAL STATE RELAY (Works across tabs & devices without WebRTC/Firebase) ---
-  async function createCloudRoom(initialState) {
-    try {
-      const res = await fetch(RELAY_BASE, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(initialState)
-      });
-      if (res.ok) {
-        const loc = res.headers.get('Location') || res.headers.get('x-jsonblob') || '';
-        const id = loc.split('/').pop();
-        if (id) return id;
-      }
-    } catch (e) {}
-    // Fallback local room ID if network blocks external POST
-    const localId = 'LOCAL-' + Math.floor(100000 + Math.random() * 900000);
-    safeSet('bingo_room_' + localId, JSON.stringify(initialState));
-    return localId;
-  }
-
-  async function fetchRoomState(id) {
-    if (id.startsWith('LOCAL-')) {
-      const raw = safeGet('bingo_room_' + id);
-      return raw ? JSON.parse(raw) : null;
-    }
-    try {
-      const res = await fetch(RELAY_BASE + '/' + encodeURIComponent(id), {
-        headers: { 'Accept': 'application/json' }
-      });
-      if (res.ok) return await res.json();
-    } catch (e) {}
-    const raw = safeGet('bingo_room_' + id);
-    return raw ? JSON.parse(raw) : null;
-  }
-
-  async function saveRoomState(id, state) {
-    safeSet('bingo_room_' + id, JSON.stringify(state));
-    if (id.startsWith('LOCAL-')) return;
-    try {
-      await fetch(RELAY_BASE + '/' + encodeURIComponent(id), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(state)
-      });
-    } catch (e) {}
-  }
-
-  // --- SINGLE HOST ENFORCEMENT & HOST LOGIN ---
-  async function loginAsHost() {
-    const pwd = document.getElementById('hostPasswordInput').value.trim();
-    if (pwd !== HOST_PASSWORD) {
-      setLoginError('Invalid Host Password. Please enter BINGO.');
-      return;
-    }
-
-    // Check single-host lock
-    const activeLock = safeGet('bingo_active_host_lock');
-    if (activeLock) {
-      try {
-        const lockData = JSON.parse(activeLock);
-        if (Date.now() - lockData.ts < 20000 && lockData.roomId) {
-          const existing = await fetchRoomState(lockData.roomId);
-          if (existing && existing.hostActive && (Date.now() - existing.updatedAt < 20000)) {
-            setLoginError('Only 1 Host is allowed during a game. Room ' + lockData.roomId + ' is currently active.');
-            return;
-          }
-        }
-      } catch (e) {}
-    }
-
-    const btn = document.getElementById('btnHostSubmit');
-    btn.disabled = true;
-    btn.textContent = 'Starting Room...';
-
-    roomState = {
-      hostActive: true,
-      roundId: 1,
-      drawn: [],
-      players: {},
-      updatedAt: Date.now()
-    };
-
-    roomId = await createCloudRoom(roomState);
-    safeSet('bingo_active_host_lock', JSON.stringify({ roomId, ts: Date.now() }));
-
-    btn.disabled = false;
-    btn.textContent = 'Unlock Host Console';
-
-    role = 'host';
-    enterHostDashboard();
-  }
-
-  function enterHostDashboard() {
-    document.getElementById('viewLogin').classList.add('hidden');
-    document.getElementById('viewHost').classList.remove('hidden');
-    document.getElementById('connStatus').classList.remove('hidden');
-    document.getElementById('roleBadge').textContent = 'HOST / MASTER';
-    document.getElementById('roleBadge').classList.remove('hidden');
-    document.getElementById('btnLeave').classList.remove('hidden');
-    document.getElementById('hostRoomCode').textContent = roomId;
-
-    buildMasterBoard();
-    renderHostUI();
-
-    syncTimer = setInterval(async () => {
-      if (role !== 'host' || !roomId) return;
-      safeSet('bingo_active_host_lock', JSON.stringify({ roomId, ts: Date.now() }));
-      const latest = await fetchRoomState(roomId);
-      if (latest && latest.players) {
-        roomState.players = latest.players;
-      }
-      roomState.updatedAt = Date.now();
-      await saveRoomState(roomId, roomState);
-      renderHostPlayers();
-    }, 2500);
-  }
-
-  function buildMasterBoard() {
-    const container = document.getElementById('masterBoard');
-    container.innerHTML = '';
-    const letters = ['B', 'I', 'N', 'G', 'O'];
-    letters.forEach((L, idx) => {
-      const row = document.createElement('div');
-      row.className = 'master-row';
-      const badge = document.createElement('div');
-      badge.className = 'row-badge bg-' + L;
-      badge.textContent = L;
-      row.appendChild(badge);
-
-      const start = idx * 15 + 1;
-      for (let n = start; n < start + 15; n++) {
-        const cell = document.createElement('div');
-        cell.className = 'm-cell';
-        cell.id = 'mcell-' + n;
-        cell.textContent = n;
-        row.appendChild(cell);
-      }
-      container.appendChild(row);
-    });
-  }
-
-  async function drawNextNumber() {
-    if (!roomState || roomState.drawn.length >= 75) return;
-    const pool = [];
-    for (let i = 1; i <= 75; i++) {
-      if (!roomState.drawn.includes(i)) pool.push(i);
-    }
-    const next = pool[Math.floor(Math.random() * pool.length)];
-    roomState.drawn.push(next);
-    roomState.updatedAt = Date.now();
-
-    playTone(580, 0.18);
-    renderHostUI();
-    await saveRoomState(roomId, roomState);
-  }
-
-  function toggleAutoCall() {
-    const btn = document.getElementById('btnAutoCall');
-    if (autoCallTimer) {
-      clearInterval(autoCallTimer);
-      autoCallTimer = null;
-      btn.textContent = '▶ Auto (3s)';
-      btn.classList.remove('btn-emerald');
-      btn.classList.add('btn-slate');
-    } else {
-      drawNextNumber();
-      autoCallTimer = setInterval(() => {
-        if (roomState.drawn.length >= 75) {
-          toggleAutoCall();
-        } else {
-          drawNextNumber();
-        }
-      }, 3000);
-      btn.textContent = '⏸ Stop Auto';
-      btn.classList.remove('btn-slate');
-      btn.classList.add('btn-emerald');
-    }
-  }
-
-  async function resetRound() {
-    if (autoCallTimer) toggleAutoCall();
-    roomState.roundId = (roomState.roundId || 1) + 1;
-    roomState.drawn = [];
-    Object.keys(roomState.players || {}).forEach(pid => {
-      roomState.players[pid].bingo = false;
-      roomState.players[pid].marks = 1;
-    });
-    roomState.updatedAt = Date.now();
-    renderHostUI();
-    await saveRoomState(roomId, roomState);
-    showToast('New Round Started! Player cards refreshed.');
-  }
-
-  function renderHostUI() {
-    const drawn = roomState.drawn || [];
-    document.getElementById('drawnCount').textContent = drawn.length;
-    document.getElementById('btnDrawNext').disabled = drawn.length >= 75;
-
-    const ball = document.getElementById('hostCurrentBall');
-    const bLet = document.getElementById('hostBallLetter');
-    const bNum = document.getElementById('hostBallNumber');
-    ball.className = 'bingo-ball';
-
-    if (drawn.length > 0) {
-      const last = drawn[drawn.length - 1];
-      const L = getLetter(last);
-      ball.classList.add('ball-' + L, 'pop');
-      setTimeout(() => ball.classList.remove('pop'), 220);
-      bLet.textContent = L;
-      bNum.textContent = last;
-    } else {
-      bLet.textContent = 'READY';
-      bNum.textContent = '--';
-    }
-
-    // Recent 5 balls
-    const recent = document.getElementById('recentBalls');
-    recent.innerHTML = '';
-    drawn.slice(-6, -1).reverse().forEach(n => {
-      const span = document.createElement('span');
-      span.className = 'mini-ball';
-      span.textContent = getLetter(n) + '-' + n;
-      recent.appendChild(span);
-    });
-
-    // Update Master Board
-    const latest = drawn[drawn.length - 1];
-    for (let n = 1; n <= 75; n++) {
-      const el = document.getElementById('mcell-' + n);
-      if (!el) continue;
-      el.classList.toggle('called', drawn.includes(n));
-      el.classList.toggle('latest', n === latest);
-    }
-
-    renderHostPlayers();
-  }
-
-  function renderHostPlayers() {
-    const list = document.getElementById('hostPlayerList');
-    const players = Object.values(roomState.players || {});
-    document.getElementById('playerCountBadge').textContent = players.length;
-
-    if (players.length === 0) {
-      list.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:12px;">Share the Room Code for players to join...</div>';
-      return;
-    }
-
-    list.innerHTML = '';
-    players.forEach(p => {
-      const row = document.createElement('div');
-      row.className = 'player-item' + (p.bingo ? ' winner' : '');
-      row.innerHTML = `
-        <span style="font-weight:700;">${escapeHtml(p.name)}</span>
-        <span style="font-size:12px;font-weight:800;color:${p.bingo ? '#6ee7b7' : '#94a3b8'};">
-          ${p.bingo ? '🏆 BINGO!' : (p.marks || 1) + '/25 marked'}
-        </span>
-      `;
-      list.appendChild(row);
-    });
-  }
-
-  function copyRoomCode() {
-    if (!roomId) return;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(roomId).then(() => showToast('Room Code copied: ' + roomId)).catch(() => showToast('Room Code: ' + roomId));
-    } else {
-      showToast('Room Code: ' + roomId);
-    }
-  }
-
-  // --- PLAYER LOGIN & GAMEPLAY ---
-  async function loginAsPlayer() {
-    const code = document.getElementById('roomCodeInput').value.trim();
-    const name = document.getElementById('playerNameInput').value.trim();
-
-    if (!code) { setLoginError('Please enter the Host Room Code.'); return; }
-    if (!name) { setLoginError('Please enter your Name.'); return; }
-
-    const btn = document.getElementById('btnPlayerSubmit');
-    btn.disabled = true;
-    btn.textContent = 'Joining...';
-
-    const state = await fetchRoomState(code);
-    btn.disabled = false;
-    btn.textContent = 'Join Game';
-
-    if (!state || !state.hostActive) {
-      setLoginError('Room not found or Host is not active. Check the Room Code.');
-      return;
-    }
-
-    role = 'player';
-    roomId = code;
-    playerName = name;
-    roomState = state;
-    currentRoundId = state.roundId || 1;
-
-    generateNewPlayerCard();
-    await syncPlayerPresence();
-    enterPlayerView();
-  }
-
-  function generateNewPlayerCard() {
-    playerCard = [];
-    daubed = [];
-    hasBingo = false;
-    document.getElementById('playerWinBanner').classList.add('hidden');
-
-    for (let col = 0; col < 5; col++) {
-      const min = col * 15 + 1;
-      const nums = [];
-      while (nums.length < 5) {
-        const r = Math.floor(Math.random() * 15) + min;
-        if (!nums.includes(r)) nums.push(r);
-      }
-      playerCard.push(nums);
-      daubed.push([false, false, false, false, false]);
-    }
-    // Center FREE space (col 2, row 2)
-    playerCard[2][2] = 'FREE';
-    daubed[2][2] = true;
-  }
-
-  function enterPlayerView() {
-    document.getElementById('viewLogin').classList.add('hidden');
-    document.getElementById('viewPlayer').classList.remove('hidden');
-    document.getElementById('connStatus').classList.remove('hidden');
-    document.getElementById('roleBadge').textContent = 'PLAYER: ' + playerName.toUpperCase();
-    document.getElementById('roleBadge').classList.remove('hidden');
-    document.getElementById('btnLeave').classList.remove('hidden');
-
-    renderPlayerCard();
-    updatePlayerDrawnDisplay();
-
-    syncTimer = setInterval(async () => {
-      if (role !== 'player' || !roomId) return;
-      const latest = await fetchRoomState(roomId);
-      if (!latest) return;
-      if (!latest.hostActive) {
-        showToast('Host ended the session.');
-        leaveGame();
-        return;
-      }
-      if ((latest.roundId || 1) !== currentRoundId) {
-        currentRoundId = latest.roundId || 1;
-        generateNewPlayerCard();
-        renderPlayerCard();
-        showToast('Host started a New Round! Fresh card generated.');
-      }
-      roomState = latest;
-      updatePlayerDrawnDisplay();
-    }, 2000);
-  }
-
-  function updatePlayerDrawnDisplay() {
-    const drawn = (roomState && roomState.drawn) || [];
-    document.getElementById('playerCalledCount').textContent = drawn.length + ' / 75';
-    const el = document.getElementById('playerLatestCall');
-    if (drawn.length === 0) {
-      el.textContent = 'Waiting for Host...';
-    } else {
-      const last = drawn[drawn.length - 1];
-      el.textContent = getLetter(last) + ' - ' + last;
-    }
-  }
-
-  function renderPlayerCard() {
-    const grid = document.getElementById('playerBingoGrid');
-    grid.innerHTML = '';
-
-    for (let row = 0; row < 5; row++) {
-      for (let col = 0; col < 5; col++) {
-        const val = playerCard[col][row];
-        const cell = document.createElement('div');
-        cell.className = 'b-cell' + (val === 'FREE' ? ' free' : '') + (daubed[col][row] ? ' daubed' : '');
-        cell.id = `pcell-${col}-${row}`;
-        cell.innerHTML = `<span>${val}</span>`;
-        cell.onclick = () => onPlayerCellClick(col, row, cell);
-        grid.appendChild(cell);
-      }
-    }
-  }
-
-  async function onPlayerCellClick(col, row, cellEl) {
-    const val = playerCard[col][row];
-    if (val === 'FREE') return;
-
-    const drawn = (roomState && roomState.drawn) || [];
-    if (!drawn.includes(val)) {
-      cellEl.classList.remove('shake');
-      void cellEl.offsetWidth;
-      cellEl.classList.add('shake');
-      playTone(180, 0.14);
-      showToast(getLetter(val) + '-' + val + ' has not been called yet!');
-      return;
-    }
-
-    daubed[col][row] = !daubed[col][row];
-    cellEl.classList.toggle('daubed', daubed[col][row]);
-    playTone(520, 0.1);
-
-    checkPlayerBingo();
-    await syncPlayerPresence();
-  }
-
-  function checkPlayerBingo() {
-    const lines = [];
-    // Rows & Columns
-    for (let i = 0; i < 5; i++) {
-      lines.push([[0,i],[1,i],[2,i],[3,i],[4,i]]);
-      lines.push([[i,0],[i,1],[i,2],[i,3],[i,4]]);
-    }
-    // Diagonals
-    lines.push([[0,0],[1,1],[2,2],[3,3],[4,4]]);
-    lines.push([[4,0],[3,1],[2,2],[1,3],[0,4]]);
-
-    const winningCoords = new Set();
-    lines.forEach(line => {
-      if (line.every(([c, r]) => daubed[c][r])) {
-        line.forEach(([c, r]) => winningCoords.add(`${c}-${r}`));
-      }
-    });
-
-    for (let r = 0; r < 5; r++) {
-      for (let c = 0; c < 5; c++) {
-        const el = document.getElementById(`pcell-${c}-${r}`);
-        if (el) el.classList.toggle('win-cell', winningCoords.has(`${c}-${r}`));
-      }
-    }
-
-    if (winningCoords.size > 0 && !hasBingo) {
-      hasBingo = true;
-      document.getElementById('playerWinBanner').classList.remove('hidden');
-      playTone(660, 0.15);
-      setTimeout(() => playTone(880, 0.3), 140);
-    } else if (winningCoords.size === 0) {
-      hasBingo = false;
-      document.getElementById('playerWinBanner').classList.add('hidden');
-    }
-  }
-
-  async function syncPlayerPresence() {
-    if (!roomId) return;
-    const latest = await fetchRoomState(roomId);
-    if (!latest) return;
-    if (!latest.players) latest.players = {};
-    let marks = 0;
-    for (let c = 0; c < 5; c++) for (let r = 0; r < 5; r++) if (daubed[c][r]) marks++;
-    latest.players[playerId] = {
-      name: playerName,
-      marks,
-      bingo: hasBingo
-    };
-    roomState = latest;
-    await saveRoomState(roomId, latest);
-  }
-
-  // --- LEAVE / CLEANUP ---
-  async function leaveGame() {
-    clearInterval(syncTimer);
-    clearInterval(autoCallTimer);
-    syncTimer = null;
-    autoCallTimer = null;
-
-    if (role === 'host' && roomId && roomState) {
-      roomState.hostActive = false;
-      await saveRoomState(roomId, roomState);
-      safeDel('bingo_active_host_lock');
-    } else if (role === 'player' && roomId) {
-      const latest = await fetchRoomState(roomId);
-      if (latest && latest.players && latest.players[playerId]) {
-        delete latest.players[playerId];
-        await saveRoomState(roomId, latest);
-      }
-    }
-
-    role = null;
-    roomId = null;
-    roomState = null;
-
-    document.getElementById('viewHost').classList.add('hidden');
-    document.getElementById('viewPlayer').classList.add('hidden');
-    document.getElementById('connStatus').classList.add('hidden');
-    document.getElementById('roleBadge').classList.add('hidden');
-    document.getElementById('btnLeave').classList.add('hidden');
-    document.getElementById('viewLogin').classList.remove('hidden');
-    backToRoleChoice();
-  }
-
-  function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
-  }
-</script>
-</body>
-</html>
+  <div class="
